@@ -23,11 +23,23 @@ func (c *Client) GetCloudProfile(gardenDomain string) (*CloudProfile, error) {
 	if err != nil {
 		return nil, err
 	}
-	var cProfile CloudProfile
-	if !(len(profiles) == 1) || !(profiles[0].Name == "cleuracloud") {
-		return nil, fmt.Errorf("something is wrong with profile data content, got: %+v", profiles)
-	}
-	cProfile = profiles[0]
+	return selectCleuraCloudProfile(profiles)
+}
 
-	return &cProfile, nil
+// Select by name rather than requiring the API to return only one profile.
+func selectCleuraCloudProfile(profiles []CloudProfile) (*CloudProfile, error) {
+	var selected *CloudProfile
+	for i := range profiles {
+		if profiles[i].Name != "cleuracloud" {
+			continue
+		}
+		if selected != nil {
+			return nil, fmt.Errorf("multiple cloud profiles named %q returned", "cleuracloud")
+		}
+		selected = &profiles[i]
+	}
+	if selected == nil {
+		return nil, fmt.Errorf("cloud profile %q was not returned", "cleuracloud")
+	}
+	return selected, nil
 }
